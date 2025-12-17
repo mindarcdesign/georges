@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Georges Cameras - Performance Health Check</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;600;700;800&family=Poppins:wght@300;400;600;700;800&family=Ubuntu+Mono:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.6;
+            color: #0A0A0A;
+            background: #F8F4EF;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #0A0A0A, #2c2c2c);
+            color: #FFFFFF;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            position: relative;
+        }
+        
+        header h1 {
+            font-family: 'Roboto', sans-serif;
+            font-weight: 600;
+            font-size: 2.2em;
+            margin-bottom: 8px;
+            color: #FFFFFF !important;
+        }
+        
+        header h2 {
+            font-family: 'Roboto', sans-serif;
+            font-weight: 300;
+            font-size: 1.8em;
+            margin-bottom: 12px;
+            color: #FFFFFF !important;
+        }
+        
+        header p {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 400;
+            opacity: 0.9;
+            color: #FFFFFF !important;
+        }
+        
+        header span {
+            color: #FFFFFF !important;
+        }
+        
+        .mindarc-logo {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+        }
+        
+        .mindarc-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .score-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin: 0 5px;
+            font-size: 0.9em;
+        }
+        
+        .score-critical { background: #e74c3c; color: #FFFFFF; }
+        .score-weak { background: #f39c12; color: #FFFFFF; }
+        .score-adequate { background: #f1c40f; color: #0A0A0A; }
+        .score-good { background: #27ae60; color: #FFFFFF; }
+        .score-excellent { background: #2ecc71; color: #FFFFFF; }
+        
+        .tabs {
+            display: flex;
+            background: #FFFFFF;
+            border-radius: 8px 8px 0 0;
+            overflow-x: auto;
+            box-shadow: 0 2px 10px rgba(10,10,10,0.1);
+        }
+        
+        .tab {
+            flex: 1;
+            min-width: 120px;
+            padding: 15px 20px;
+            background: #F8F4EF;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 500;
+            color: #0A0A0A;
+            white-space: nowrap;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .tab.active {
+            background: #FFFFFF;
+            border-bottom: 3px solid #0A0A0A;
+            color: #0A0A0A;
+        }
+        
+        .tab:hover:not(.active) {
+            background: rgba(10,10,10,0.05);
+        }
+        
+        .tab:focus {
+            outline: 2px solid #0A0A0A;
+            outline-offset: 2px;
+        }
+        
+        .tab.active:focus {
+            outline: 2px solid #FFFFFF;
+            outline-offset: -2px;
+        }
+        
+        .tab-content {
+            display: none;
+            background: #FFFFFF;
+            padding: 30px;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 2px 10px rgba(10,10,10,0.1);
+            min-height: 600px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #F8F4EF;
+        }
+        
+        .section-title {
+            font-family: 'Roboto', sans-serif;
+            color: #0A0A0A;
+            font-size: 1.8em;
+            font-weight: 600;
+            margin: 0;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Roboto', sans-serif;
+            color: #0A0A0A;
+        }
+        
+        p, li, span {
+            font-family: 'Poppins', sans-serif;
+            color: #0A0A0A;
+        }
+        
+        .tab-icon {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        .summary-icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        .page-icon {
+            width: 16px;
+            height: 16px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: #F8F4EF;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #0A0A0A;
+        }
+        
+        .metric-label {
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.9em;
+            color: rgba(10,10,10,0.7);
+            margin-bottom: 5px;
+        }
+        
+        .metric-value {
+            font-family: 'Roboto', sans-serif;
+            font-size: 1.8em;
+            font-weight: 600;
+            color: #0A0A0A;
+        }
+        
+        .bottlenecks {
+            background: #fff5f5;
+            border-left: 4px solid #e74c3c;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .bottlenecks h3 {
+            color: #c0392b;
+            margin-bottom: 15px;
+        }
+        
+        .quick-wins {
+            background: #f0fff4;
+            border-left: 4px solid #27ae60;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .quick-wins h3 {
+            color: #27ae60;
+            margin-bottom: 15px;
+        }
+        
+        .risk-callout {
+            background: #fef9e7;
+            border: 2px solid #f1c40f;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        
+        .risk-callout h3 {
+            color: #d68910;
+            margin-bottom: 10px;
+        }
+        
+        .info-callout {
+            background: #e8f4fd;
+            border: 2px solid #3498db;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        
+        .info-callout h3 {
+            color: #2980b9;
+            margin-bottom: 10px;
+        }
+        
+        ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+        
+        li {
+            margin-bottom: 8px;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .summary-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-top: 4px solid #3498db;
+        }
+        
+        .overall-score {
+            text-align: center;
+            background: linear-gradient(135deg, #fff, #f8f9fa);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .overall-score h2 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .page-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .page-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #ecf0f1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .page-name {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .page-score {
+            margin-bottom: 15px;
+        }
+        
+        .page-details {
+            font-family: 'Ubuntu Mono', monospace;
+            font-size: 0.9em;
+            color: rgba(10,10,10,0.8);
+        }
+        
+        .crux-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        
+        .crux-fast { background: #d4edda; color: #155724; }
+        .crux-average { background: #fff3cd; color: #856404; }
+        .crux-slow { background: #f8d7da; color: #721c24; }
+        
+        .data-source-note {
+            background: #e8f4fd;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.9em;
+        }
+        
+        .third-party-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        
+        .third-party-table th,
+        .third-party-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .third-party-table th {
+            background: #F8F4EF;
+            font-weight: 600;
+        }
+        
+        .third-party-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        @media (max-width: 768px) {
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .tab {
+                flex: none;
+            }
+            
+            .metric-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="mindarc-logo">
+                <img src="https://mindarc.com/cdn/shop/files/MindArc_Favicon_White.png" alt="MindArc Logo">
+            </div>
+            <h1><span style="font-weight: 600;">Georges</span> <span style="font-weight: 300;">Cameras</span></h1>
+            <h2><span style="font-weight: 600;">Performance</span> <span style="font-weight: 300;">Health Check</span></h2>
+            <p>Transforming eCommerce through human-centered digital experiences</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('summary')">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                </svg>
+                Summary
+            </button>
+            <button class="tab" onclick="showTab('performance')">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20.38 8.57l-1.23 1.85a8 8 0 01-.22 7.58H5.07A8 8 0 0115.58 6.85l1.85-1.23A10 10 0 003.35 19a2 2 0 001.72 1h13.85a2 2 0 001.74-1 10 10 0 00-.27-10.43z"/>
+                    <path d="M10.59 15.41a2 2 0 002.83 0l5.66-8.49-8.49 5.66a2 2 0 000 2.83z"/>
+                </svg>
+                Performance
+            </button>
+            <button class="tab" onclick="showTab('third-party')">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/>
+                </svg>
+                Third-Party Scripts
+            </button>
+            <button class="tab" onclick="showTab('ux')">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                UX Essentials
+            </button>
+            <button class="tab" onclick="showTab('accessibility')">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="4" r="2"/>
+                    <path d="M15.89 8.11C15.5 7.72 14.83 7 13.53 7h-2.54c-1.3 0-1.97.72-2.36 1.11A4.01 4.01 0 007 12.27c0 .55.45 1 1 1s1-.45 1-1c0-1.66.29-2.84.78-3.38.21-.24.41-.38.78-.38v2.46C10 12 10.4 13 12 13s2-1 2-2.03V9.51c.37 0 .57.14.78.38.49.54.78 1.72.78 3.38 0 .55.45 1 1 1s1-.45 1-1c0-2.22-1.31-5.16-2.67-5.16z"/>
+                </svg>
+                Accessibility
+            </button>
+            <button class="tab" onclick="showTab('site-ops')">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/>
+                </svg>
+                Site Ops
+            </button>
+        </div>
+
+        <!-- Summary Tab -->
+        <div id="summary" class="tab-content active">
+            <div class="overall-score">
+                <h2>Overall Site Health</h2>
+                <div class="score-badge score-good">3.6/5 — Good Performance with Optimization Opportunities</div>
+                <p style="margin-top: 15px; font-size: 1.1em;">Real user experience data from Chrome User Experience Report (CrUX) shows Georges Cameras delivers fast page loads for the majority of visitors, with Core Web Vitals meeting Google's "Good" thresholds across all key metrics. The homepage achieves a 2.2s LCP (p75), with collection and product pages even faster at 1.9s. Layout stability is excellent (CLS 0.05-0.18) and interactivity is responsive (INP 82-160ms). While synthetic Lighthouse tests under throttled conditions show room for improvement, the real-world data that Google uses for search ranking signals indicates a solid foundation. The primary optimization opportunity lies in third-party script management, where 15+ marketing and analytics tools contribute to 10.8 seconds of JavaScript execution time and 599 network requests on the homepage.</p>
+            </div>
+
+            <div class="info-callout">
+                <h3>
+                    <svg class="summary-icon" viewBox="0 0 24 24" fill="#2980b9">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                    </svg>
+                    Data Sources & Methodology
+                </h3>
+                <p><strong>Primary: Chrome User Experience Report (CrUX)</strong> — Real user metrics from the past 28 days, representing actual visitor experience on Australian networks. This is the same data Google uses for Core Web Vitals ranking signals.</p>
+                <p style="margin-top: 10px;"><strong>Supporting: Lighthouse Audits</strong> — Synthetic tests under controlled conditions providing diagnostic insights. Mobile Lighthouse uses "Slow 4G" throttling (1.6 Mbps, 150ms RTT) which is significantly more constrained than typical Australian 4G (20-50 Mbps).</p>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <h3>
+                        <svg class="summary-icon" viewBox="0 0 24 24" fill="#27ae60">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        Core Web Vitals (CrUX Real Users)
+                    </h3>
+                    <ul>
+                        <li><strong>LCP:</strong> 1.7-2.2s <span class="crux-badge crux-fast">FAST</span></li>
+                        <li><strong>CLS:</strong> 0.05-0.18 <span class="crux-badge crux-fast">FAST</span></li>
+                        <li><strong>INP:</strong> 82-160ms <span class="crux-badge crux-fast">FAST</span></li>
+                        <li><strong>TTFB:</strong> 312-454ms <span class="crux-badge crux-fast">FAST</span></li>
+                        <li><strong>FCP:</strong> 1.3-2.0s <span class="crux-badge crux-fast">FAST</span></li>
+                    </ul>
+                </div>
+
+                <div class="summary-card">
+                    <h3>
+                        <svg class="summary-icon" viewBox="0 0 24 24" fill="#f39c12">
+                            <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                        </svg>
+                        Optimization Opportunities
+                    </h3>
+                    <ul>
+                        <li><strong>Third-Party Bloat:</strong> 15+ scripts adding 10.8s JS execution</li>
+                        <li><strong>Heavy Homepage:</strong> 8-18MB page weight, 599 requests</li>
+                        <li><strong>Accessibility:</strong> 75-84% scores with contrast/label issues</li>
+                        <li><strong>Best Practices:</strong> 50-54% due to deprecated APIs, cookies</li>
+                    </ul>
+                </div>
+
+                <div class="summary-card">
+                    <h3>
+                        <svg class="summary-icon" viewBox="0 0 24 24" fill="#3498db">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                        Strengths
+                    </h3>
+                    <ul>
+                        <li><strong>Excellent CrUX:</strong> All Core Web Vitals pass Google thresholds</li>
+                        <li><strong>Fast Server:</strong> TTFB consistently under 500ms</li>
+                        <li><strong>Strong SEO:</strong> 92% Lighthouse SEO scores</li>
+                        <li><strong>Stable Layouts:</strong> Low CLS on product pages</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="risk-callout">
+                <h3>
+                    <svg class="summary-icon" viewBox="0 0 24 24" fill="#d68910">
+                        <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                    </svg>
+                    Primary Risk: Third-Party Script Accumulation
+                </h3>
+                <p>The site has accumulated 15+ third-party services including Google Tag Manager, Klaviyo, Zendesk, SearchSpring, PayPal, Facebook Pixel, TikTok Analytics, Criteo, and others. These contribute to <strong>10.8 seconds of JavaScript execution time</strong> and <strong>239 third-party cookies</strong>. While real users are currently experiencing acceptable load times, this overhead creates fragility during traffic spikes and limits headroom for future feature additions. <strong>Recommended: Third-party script audit and consolidation to reduce execution time by 40-50%.</strong></p>
+            </div>
+
+            <div class="quick-wins">
+                <h3>
+                    <svg class="summary-icon" viewBox="0 0 24 24" fill="#27ae60">
+                        <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>
+                    </svg>
+                    Top 5 Optimization Priorities
+                </h3>
+                <ol>
+                    <li><strong>Audit & Defer Third-Party Scripts:</strong> Move non-critical scripts (analytics, chat, retargeting) to load after user interaction (Performance)</li>
+                    <li><strong>Fix Accessibility Contrast:</strong> 33 elements failing color contrast — address CTAs and pricing text (Accessibility)</li>
+                    <li><strong>Add Missing Alt Text:</strong> 22 images missing alt attributes affecting SEO and screen readers (Accessibility)</li>
+                    <li><strong>Enable Pinch-Zoom:</strong> Remove <code>maximum-scale=1</code> from viewport meta (Accessibility)</li>
+                    <li><strong>Consolidate Analytics:</strong> Review Google Tag Manager container for duplicate/redundant tags (Site Ops)</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Performance Tab -->
+        <div id="performance" class="tab-content">
+            <div class="section-header">
+                <h2 class="section-title">Performance Analysis</h2>
+                <div class="score-badge score-good">3.5/5 — Good Real-World Performance</div>
+            </div>
+
+            <div class="data-source-note">
+                <strong>📊 Data Priority:</strong> CrUX (Chrome User Experience Report) data represents real user experience and is used by Google for Core Web Vitals ranking signals. Lighthouse synthetic tests provide diagnostic insights but use aggressive throttling that doesn't reflect typical Australian network conditions.
+            </div>
+
+            <h3 style="margin: 30px 0 20px; color: #27ae60;">Real User Experience (CrUX p75 Values)</h3>
+            <div class="page-metrics">
+                <div class="page-card">
+                    <div class="page-name">
+                        <svg class="page-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                        </svg>
+                        Homepage
+                    </div>
+                    <div class="page-score"><span class="crux-badge crux-average">CrUX: AVERAGE</span></div>
+                    <div class="page-details">
+                        LCP: 2.2s <span class="crux-badge crux-fast">FAST</span><br>
+                        CLS: 0.05 <span class="crux-badge crux-fast">FAST</span><br>
+                        INP: 95ms <span class="crux-badge crux-fast">FAST</span><br>
+                        TTFB: 312ms <span class="crux-badge crux-fast">FAST</span><br>
+                        FCP: 1.9s <span class="crux-badge crux-average">AVERAGE</span>
+                    </div>
+                </div>
+
+                <div class="page-card">
+                    <div class="page-name">
+                        <svg class="page-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/>
+                        </svg>
+                        Collection Pages (PLP)
+                    </div>
+                    <div class="page-score"><span class="crux-badge crux-fast">CrUX: FAST</span></div>
+                    <div class="page-details">
+                        LCP: 1.9s <span class="crux-badge crux-fast">FAST</span><br>
+                        CLS: 0.07 <span class="crux-badge crux-fast">FAST</span><br>
+                        INP: 125ms <span class="crux-badge crux-fast">FAST</span><br>
+                        TTFB: 454ms <span class="crux-badge crux-fast">FAST</span><br>
+                        FCP: 1.5s <span class="crux-badge crux-fast">FAST</span>
+                    </div>
+                </div>
+
+                <div class="page-card">
+                    <div class="page-name">
+                        <svg class="page-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12L8.1 13h7.45c.75 0 1.41-.41 1.75-1.03L21.7 4H5.21l-.94-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+                        </svg>
+                        Product Pages (PDP)
+                    </div>
+                    <div class="page-score"><span class="crux-badge crux-fast">CrUX: FAST</span></div>
+                    <div class="page-details">
+                        LCP: 1.9s <span class="crux-badge crux-fast">FAST</span><br>
+                        CLS: 0.07 <span class="crux-badge crux-fast">FAST</span><br>
+                        INP: 125ms <span class="crux-badge crux-fast">FAST</span><br>
+                        TTFB: 454ms <span class="crux-badge crux-fast">FAST</span><br>
+                        FCP: 1.5s <span class="crux-badge crux-fast">FAST</span>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="margin: 30px 0 20px; color: #7f8c8d;">Lighthouse Synthetic Tests (Diagnostic)</h3>
+            <p style="margin-bottom: 15px; color: #7f8c8d; font-size: 0.9em;">Desktop tests unthrottled; Mobile tests use Slow 4G throttling (1.6 Mbps) which is more constrained than typical Australian mobile networks.</p>
+            
+            <div class="page-metrics">
+                <div class="page-card">
+                    <div class="page-name">Homepage Desktop</div>
+                    <div class="page-score"><span class="score-badge score-adequate">56-61/100</span></div>
+                    <div class="page-details">
+                        LCP: 1.3-1.4s | CLS: 0.01-0.02 | TBT: 1,140ms<br>
+                        Speed Index: 2.6s | Page Size: 8-18MB
+                    </div>
+                </div>
+
+                <div class="page-card">
+                    <div class="page-name">Collection Desktop</div>
+                    <div class="page-score"><span class="score-badge score-adequate">52-83/100</span></div>
+                    <div class="page-details">
+                        LCP: 1.4-2.3s | CLS: 0.23 | TBT: 0-370ms<br>
+                        Speed Index: 0.8-3.8s | Page Size: 1.3-6.1MB
+                    </div>
+                </div>
+
+                <div class="page-card">
+                    <div class="page-name">Product Desktop</div>
+                    <div class="page-score"><span class="score-badge score-adequate">57-66/100</span></div>
+                    <div class="page-details">
+                        LCP: 0.9s | CLS: 0.02-0.08 | TBT: 750-1,130ms<br>
+                        Speed Index: 2.6-7.1s | Page Size: 7.2MB
+                    </div>
+                </div>
+            </div>
+
+            <div class="bottlenecks">
+                <h3>
+                    <svg class="summary-icon" viewBox="0 0 24 24" fill="#c0392b">
+                        <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                    </svg>
+                    Key Performance Bottlenecks
+                </h3>
+                <ul>
+                    <li><strong>JavaScript Execution Time:</strong> 10.8 seconds on desktop, 17.7 seconds on mobile (throttled) — primarily from third-party scripts</li>
+                    <li><strong>Main Thread Work:</strong> 15.1 seconds on desktop, 26.1 seconds on mobile — Script evaluation dominates at 10,490ms</li>
+                    <li><strong>Network Requests:</strong> 599 requests on homepage creating connection overhead</li>
+                    <li><strong>Page Weight:</strong> Homepage ranges from 7.4MB to 18.6MB depending on content loaded</li>
+                    <li><strong>Collection Page CLS:</strong> Lighthouse shows 0.23-0.52 CLS on collection pages (layout shifts during product grid load)</li>
+                </ul>
+            </div>
+
+            <div class="quick-wins">
+                <h3>⚡ Performance Quick Wins (Highest Impact)</h3>
+                <ol>
+                    <li>
+                        <strong>Defer Non-Critical Third-Party Scripts:</strong>
+                        <br>Load Zendesk, Klaviyo, TikTok, Criteo after user interaction or page idle
+                        <br><em>Expected Impact: Reduce TBT by 2-4 seconds, improve TTI significantly</em>
+                    </li>
+                    <li>
+                        <strong>Lazy Load Below-Fold Content:</strong>
+                        <br>Implement intersection observer for product carousels and promotional banners
+                        <br><em>Expected Impact: Reduce initial page weight by 30-40%</em>
+                    </li>
+                    <li>
+                        <strong>Preconnect to Critical Origins:</strong>
+                        <br><code>&lt;link rel="preconnect" href="//cdn.shopify.com"&gt;</code><br>
+                        <code>&lt;link rel="preconnect" href="//www.googletagmanager.com"&gt;</code>
+                        <br><em>Expected Impact: Reduce connection latency by 100-200ms</em>
+                    </li>
+                    <li>
+                        <strong>Optimize Hero/LCP Images:</strong>
+                        <br>Add <code>fetchpriority="high"</code> to above-fold images, ensure optimal sizing
+                        <br><em>Expected Impact: Improve LCP by 200-400ms</em>
+                    </li>
+                    <li>
+                        <strong>Fix Collection Page Layout Shifts:</strong>
+                        <br>Reserve space for product cards with CSS <code>aspect-ratio</code> and skeleton loaders
+                        <br><em>Expected Impact: Reduce CLS from 0.23 to &lt;0.1</em>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="info-callout">
+                <h3>💡 Why CrUX Shows Better Results Than Lighthouse</h3>
+                <p>Lighthouse mobile tests use "Slow 4G" throttling (1.6 Mbps download, 150ms RTT) which represents bottom-10% network conditions. Australian mobile users typically experience 20-50 Mbps on 4G LTE. The CrUX data represents what your actual customers experience, and Google uses CrUX (not Lighthouse) for Core Web Vitals ranking signals. Focus optimization efforts on maintaining and improving CrUX metrics while using Lighthouse for diagnostic purposes.</p>
+            </div>
+        </div>
+
+        <!-- Third-Party Scripts Tab -->
+        <div id="third-party" class="tab-content">
+            <div class="section-header">
+                <h2 class="section-title">Third-Party Script Analysis</h2>
+                <div class="score-badge score-weak">2.5/5 — Heavy Third-Party Load</div>
+            </div>
+
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Active Third-Party Services</div>
+                    <div class="metric-value">15+</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">JS Execution Time</div>
+                    <div class="metric-value">10.8s</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Third-Party Cookies</div>
+                    <div class="metric-value">239</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Network Requests</div>
+                    <div class="metric-value">599</div>
+                </div>
+            </div>
+
+            <h3 style="margin: 20px 0 15px;">Third-Party Script Breakdown</h3>
+            <table class="third-party-table">
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Category</th>
+                        <th>Transfer Size</th>
+                        <th>Scripting Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Google Tag Manager</strong></td>
+                        <td>Tag Management</td>
+                        <td>969 KB</td>
+                        <td>High</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Shopify Extensions (2)</strong></td>
+                        <td>Platform Apps</td>
+                        <td>~1.5 MB</td>
+                        <td>5,010ms combined</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Zendesk Web Widget</strong></td>
+                        <td>Customer Support</td>
+                        <td>354 KB</td>
+                        <td>614ms</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Klaviyo</strong></td>
+                        <td>Email Marketing</td>
+                        <td>317 KB</td>
+                        <td>211ms</td>
+                    </tr>
+                    <tr>
+                        <td><strong>SearchSpring</strong></td>
+                        <td>Site Search</td>
+                        <td>157 KB</td>
+                        <td>379ms</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Square (Payments)</strong></td>
+                        <td>Payments</td>
+                        <td>133 KB</td>
+                        <td>Medium</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Facebook Pixel</strong></td>
+                        <td>Advertising</td>
+                        <td>125 KB</td>
+                        <td>Medium</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Studio 19</strong></td>
+                        <td>Marketing</td>
+                        <td>93 KB</td>
+                        <td>Low</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PayPal SDK</strong></td>
+                        <td>Payments</td>
+                        <td>147 KB</td>
+                        <td>219ms</td>
+                    </tr>
+                    <tr>
+                        <td><strong>TikTok Analytics</strong></td>
+                        <td>Analytics</td>
+                        <td>45 KB</td>
+                        <td>Low</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Criteo</strong></td>
+                        <td>Retargeting</td>
+                        <td>25 KB</td>
+                        <td>Low</td>
+                    </tr>
+                    <tr>
+                        <td><strong>TestFreaks</strong></td>
+                        <td>Reviews</td>
+                        <td>32 KB</td>
+                        <td>Low</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Swym (Wishlist)</strong></td>
+                        <td>Feature</td>
+                        <td>26 KB</td>
+                        <td>Low</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Accentuate</strong></td>
+                        <td>Custom Fields</td>
+                        <td>35 KB</td>
+                        <td>Low</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Schema Plus</strong></td>
+                        <td>SEO</td>
+                        <td>26 KB</td>
+                        <td>Low</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="bottlenecks">
+                <h3>⚠️ Third-Party Impact Analysis</h3>
+                <ul>
+                    <li><strong>Total JS Execution:</strong> Third-party scripts contribute approximately 60-70% of the 10.8s JavaScript execution time</li>
+                    <li><strong>Main Thread Blocking:</strong> Multiple scripts compete for main thread, causing interaction delays</li>
+                    <li><strong>Cookie Compliance Risk:</strong> 239 third-party cookies may require review for GDPR/privacy compliance</li>
+                    <li><strong>Render Blocking:</strong> Some scripts load synchronously, delaying First Contentful Paint</li>
+                    <li><strong>Connection Overhead:</strong> 15+ different origins require separate DNS lookups and connections</li>
+                </ul>
+            </div>
+
+            <div class="quick-wins">
+                <h3>🔧 Third-Party Optimization Recommendations</h3>
+                <ol>
+                    <li>
+                        <strong>Defer Zendesk Chat Widget:</strong>
+                        <br>Load on user interaction (click, scroll) or after 5 seconds idle
+                        <br><em>Impact: Save 354 KB initial load + 614ms scripting time</em>
+                    </li>
+                    <li>
+                        <strong>Lazy Load Advertising Pixels:</strong>
+                        <br>Load Facebook, TikTok, Criteo after page interactive
+                        <br><em>Impact: Reduce initial JS execution by ~500ms</em>
+                    </li>
+                    <li>
+                        <strong>Audit GTM Container:</strong>
+                        <br>Review for duplicate tags, unused triggers, and optimization opportunities
+                        <br><em>Impact: Potential 20-30% reduction in GTM overhead</em>
+                    </li>
+                    <li>
+                        <strong>Load PayPal SDK On-Demand:</strong>
+                        <br>Only load when user reaches checkout or selects PayPal
+                        <br><em>Impact: Remove 147 KB + 219ms from non-checkout pages</em>
+                    </li>
+                    <li>
+                        <strong>Evaluate Shopify App Necessity:</strong>
+                        <br>Review active apps for overlap and unused functionality
+                        <br><em>Impact: Shopify extensions contributing 5+ seconds of scripting</em>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="risk-callout">
+                <h3>⚠️ Cookie Compliance Note</h3>
+                <p><strong>239 third-party cookies detected.</strong> With evolving privacy regulations (GDPR, Australian Privacy Act amendments), this warrants review. Consider implementing a Consent Management Platform (CMP) if not already in place, and audit which cookies are essential vs. marketing-related to ensure compliance and reduce unnecessary tracking.</p>
+            </div>
+        </div>
+
+        <!-- UX Essentials Tab -->
+        <div id="ux" class="tab-content">
+            <div class="section-header">
+                <h2 class="section-title">UX Essentials</h2>
+                <div class="score-badge score-good">3.5/5 — Solid Foundation with Enhancement Opportunities</div>
+            </div>
+
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Navigation Quality</div>
+                    <div class="metric-value">Good</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Search Experience</div>
+                    <div class="metric-value">SearchSpring</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Customer Support</div>
+                    <div class="metric-value">Zendesk</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">SEO Score</div>
+                    <div class="metric-value">92%</div>
+                </div>
+            </div>
+
+            <div class="quick-wins">
+                <h3>🎯 UX Strengths</h3>
+                <ul>
+                    <li><strong>Established Camera Retailer:</strong> Strong brand recognition in Australian photography market</li>
+                    <li><strong>Advanced Search:</strong> SearchSpring provides powerful product discovery capabilities</li>
+                    <li><strong>Live Chat Support:</strong> Zendesk integration for customer assistance</li>
+                    <li><strong>Multiple Payment Options:</strong> PayPal, Square, and standard payment methods</li>
+                    <li><strong>Strong SEO Foundation:</strong> 92% Lighthouse SEO score with Schema Plus integration</li>
+                    <li><strong>Wishlist Functionality:</strong> Swym integration for saved products</li>
+                    <li><strong>Product Reviews:</strong> TestFreaks reviews for social proof</li>
+                </ul>
+            </div>
+
+            <div class="bottlenecks">
+                <h3>⚠️ UX Enhancement Opportunities</h3>
+                <ul>
+                    <li><strong>Image Aspect Ratio Issues:</strong> 4 images displaying with incorrect aspect ratios (banner images)</li>
+                    <li><strong>Collection Page Layout Shifts:</strong> CLS 0.23-0.52 indicates content shifting during load</li>
+                    <li><strong>Mobile Performance Perception:</strong> Heavy JS may cause perceived sluggishness on interactions</li>
+                    <li><strong>Trust Signal Placement:</strong> Ensure delivery, warranty, and return info is prominent on PDPs</li>
+                </ul>
+            </div>
+
+            <div class="quick-wins">
+                <h3>🚀 UX Enhancement Recommendations</h3>
+                <ol>
+                    <li>
+                        <strong>Fix Banner Image Aspect Ratios:</strong>
+                        <br>Catalogue, Events, YouTube, and Promo banners showing dimension mismatches
+                        <br><em>Impact: Eliminates visual jarring and improves professional appearance</em>
+                    </li>
+                    <li>
+                        <strong>Add Skeleton Loaders to Product Grids:</strong>
+                        <br>Show placeholder cards while products load to prevent layout shifts
+                        <br><em>Impact: Reduces perceived load time and CLS</em>
+                    </li>
+                    <li>
+                        <strong>Optimize SearchSpring Results Display:</strong>
+                        <br>Ensure search results have reserved space to prevent shifts
+                        <br><em>Impact: Smoother search experience</em>
+                    </li>
+                    <li>
+                        <strong>Enhance Mobile Product Card Interactions:</strong>
+                        <br>Ensure touch targets meet 44x44px minimum for add-to-cart buttons
+                        <br><em>Impact: Reduces mis-taps on mobile</em>
+                    </li>
+                    <li>
+                        <strong>Camera Comparison Tool:</strong>
+                        <br>Consider adding spec comparison functionality for camera categories
+                        <br><em>Impact: Helps technical buyers make purchase decisions</em>
+                    </li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Accessibility Tab -->
+        <div id="accessibility" class="tab-content">
+            <div class="section-header">
+                <h2 class="section-title">Accessibility Analysis</h2>
+                <div class="score-badge score-good">3.8/5 — Good with Specific Issues to Address</div>
+            </div>
+
+            <div class="page-metrics">
+                <div class="page-card">
+                    <div class="page-name">
+                        <svg class="page-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                        </svg>
+                        Homepage
+                    </div>
+                    <div class="page-score"><span class="score-badge score-good">76-80%</span></div>
+                </div>
+                <div class="page-card">
+                    <div class="page-name">
+                        <svg class="page-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+                        </svg>
+                        Collection Pages
+                    </div>
+                    <div class="page-score"><span class="score-badge score-good">75-76%</span></div>
+                </div>
+                <div class="page-card">
+                    <div class="page-name">
+                        <svg class="page-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12L8.1 13h7.45c.75 0 1.41-.41 1.75-1.03L21.7 4H5.21l-.94-2H1z"/>
+                        </svg>
+                        Product Pages
+                    </div>
+                    <div class="page-score"><span class="score-badge score-good">82-84%</span></div>
+                </div>
+            </div>
+
+            <div class="bottlenecks">
+                <h3>🚫 Critical Accessibility Issues</h3>
+                <ol>
+                    <li>
+                        <strong>Color Contrast Failures (33 elements):</strong>
+                        <br>Field labels, struck-through prices, and stock indicators failing 4.5:1 ratio
+                        <br><em>Impact: Reduced readability for users with visual impairments</em>
+                    </li>
+                    <li>
+                        <strong>Missing Image Alt Text (22 images):</strong>
+                        <br>Product brand images and promotional banners lack descriptive alt attributes
+                        <br><em>Impact: Screen reader users can't understand image content; SEO penalty</em>
+                    </li>
+                    <li>
+                        <strong>Buttons Without Accessible Names (9 buttons):</strong>
+                        <br>Slider navigation arrows missing aria-labels
+                        <br><em>Impact: Screen reader users can't identify button purpose</em>
+                    </li>
+                    <li>
+                        <strong>Links Without Discernible Names (17 links):</strong>
+                        <br>Banner links and navigation elements missing accessible text
+                        <br><em>Impact: Keyboard/screen reader users can't navigate effectively</em>
+                    </li>
+                    <li>
+                        <strong>Pinch-Zoom Disabled:</strong>
+                        <br><code>maximum-scale=1</code> in viewport prevents users from zooming
+                        <br><em>Impact: Users with low vision cannot enlarge content</em>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="quick-wins">
+                <h3>♿ Accessibility Quick Wins</h3>
+                <ol>
+                    <li>
+                        <strong>Fix Viewport Meta Tag:</strong>
+                        <br>Change: <code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code>
+                        <br>Remove <code>maximum-scale=1</code> to allow user zooming
+                        <br><em>Impact: Immediately enables zoom for low-vision users (WCAG 1.4.4)</em>
+                    </li>
+                    <li>
+                        <strong>Add Alt Text to Product Brand Images:</strong>
+                        <br><code>&lt;img alt="Canon camera brand logo" ...&gt;</code>
+                        <br><em>Impact: Improves screen reader experience and SEO</em>
+                    </li>
+                    <li>
+                        <strong>Label Slider Navigation Buttons:</strong>
+                        <br><code>&lt;button class="slider__arrow--next" aria-label="Next slide"&gt;</code>
+                        <br><em>Impact: Screen reader users can navigate carousels</em>
+                    </li>
+                    <li>
+                        <strong>Improve Color Contrast on Prices:</strong>
+                        <br>Ensure struck-through prices meet 4.5:1 contrast ratio
+                        <br>Use WebAIM Contrast Checker to verify
+                        <br><em>Impact: All users can read pricing information clearly</em>
+                    </li>
+                    <li>
+                        <strong>Add Accessible Names to Banner Links:</strong>
+                        <br><code>&lt;a href="/collections/fujifilm" aria-label="Shop Fujifilm cameras"&gt;</code>
+                        <br><em>Impact: Clear navigation for keyboard and screen reader users</em>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="risk-callout">
+                <h3>⚠️ Legal Compliance Note</h3>
+                <p>Australian Disability Discrimination Act (DDA) and Web Content Accessibility Guidelines (WCAG) 2.1 AA are increasingly relevant for eCommerce. The identified issues, particularly pinch-zoom prevention and color contrast failures, represent potential compliance risks. Addressing these issues improves user experience for approximately 15-20% of users while reducing legal exposure.</p>
+            </div>
+        </div>
+
+        <!-- Site Ops Tab -->
+        <div id="site-ops" class="tab-content">
+            <div class="section-header">
+                <h2 class="section-title">Site Operations</h2>
+                <div class="score-badge score-good">3.5/5 — Stable with Maintenance Opportunities</div>
+            </div>
+
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Platform</div>
+                    <div class="metric-value">Shopify</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Best Practices</div>
+                    <div class="metric-value">50-54%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">SEO Score</div>
+                    <div class="metric-value">92%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Active Apps</div>
+                    <div class="metric-value">15+</div>
+                </div>
+            </div>
+
+            <div class="bottlenecks">
+                <h3>⚠️ Technical Debt & Issues</h3>
+                <ul>
+                    <li><strong>Console Errors:</strong> "error in fees endpoint" logged — may indicate API integration issue</li>
+                    <li><strong>Deprecated APIs:</strong> Unload event listeners flagged for removal in future Chrome versions</li>
+                    <li><strong>Third-Party Cookies:</strong> 239 cookies from external services — privacy compliance review recommended</li>
+                    <li><strong>Missing Source Maps:</strong> 36 JavaScript files lack source maps, complicating debugging</li>
+                    <li><strong>Back/Forward Cache Blocked:</strong> Page prevents bfcache restoration, affecting navigation performance</li>
+                    <li><strong>Image Aspect Ratio Mismatches:</strong> 4 promotional banners displaying incorrectly</li>
+                </ul>
+            </div>
+
+            <div class="quick-wins">
+                <h3>⚙️ Site Operations Recommendations</h3>
+                <ol>
+                    <li>
+                        <strong>Investigate Console Errors:</strong>
+                        <br>Debug "fees endpoint" error — may be affecting payment/shipping calculations
+                        <br><em>Impact: Prevents potential checkout issues</em>
+                    </li>
+                    <li>
+                        <strong>Update Deprecated Event Listeners:</strong>
+                        <br>Replace <code>unload</code> events with <code>pagehide</code> or <code>visibilitychange</code>
+                        <br><em>Impact: Future-proofs for Chrome updates, enables bfcache</em>
+                    </li>
+                    <li>
+                        <strong>Audit Shopify App Stack:</strong>
+                        <br>Review all installed apps for necessity and overlap
+                        <br>Remove unused apps to reduce script overhead
+                        <br><em>Impact: Reduces JS execution time and maintenance burden</em>
+                    </li>
+                    <li>
+                        <strong>Fix Banner Image Dimensions:</strong>
+                        <br>Update Catalogue, Events, YouTube, Promo banner images to correct aspect ratios
+                        <br><em>Impact: Professional appearance, reduced CLS</em>
+                    </li>
+                    <li>
+                        <strong>Implement Privacy Review:</strong>
+                        <br>Audit 239 third-party cookies for necessity and compliance
+                        <br>Consider implementing Consent Management Platform
+                        <br><em>Impact: Reduces compliance risk</em>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="info-callout">
+                <h3>🛡️ Stability Assessment</h3>
+                <p><strong>Server Performance:</strong> TTFB consistently under 500ms indicates solid server response times. Shopify CDN is performing well.</p>
+                <p style="margin-top: 10px;"><strong>SEO Foundation:</strong> 92% SEO score with Schema Plus integration provides strong search visibility foundation.</p>
+                <p style="margin-top: 10px;"><strong>Primary Risk:</strong> The accumulation of 15+ third-party services creates complexity and potential points of failure. Consider creating a documented service inventory and establishing performance budgets for future additions.</p>
+            </div>
+
+            <div class="risk-callout">
+                <h3>📋 Recommended Maintenance Tasks</h3>
+                <ol>
+                    <li><strong>Monthly:</strong> Review GTM container for tag performance and cleanup opportunities</li>
+                    <li><strong>Quarterly:</strong> Audit installed Shopify apps — remove unused, update outdated</li>
+                    <li><strong>Quarterly:</strong> Run Lighthouse audits and compare against baseline metrics</li>
+                    <li><strong>Bi-annually:</strong> Review third-party cookie inventory for privacy compliance</li>
+                    <li><strong>Before Major Campaigns:</strong> Test site performance under simulated load conditions</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(content => content.classList.remove('active'));
+            
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.closest('.tab').classList.add('active');
+        }
+    </script>
+</body>
+</html>
